@@ -82,7 +82,7 @@ Every mode builds a `RunRequest` from its own input. Your adapter decides which 
 | `resume` | `str` or `None` | Resume a specific session ID. |
 | `extra_args` | `list[str]` | Extra command-line arguments from the caller. |
 | `env` | `dict[str, str]` | Extra environment variables, applied last. |
-| `timeout_seconds` | `int` or `None` | The runner kills the agent after this many seconds and reports exit code 124. |
+| `timeout_seconds` | `int` or `None` | The runner kills the agent after this many seconds and reports exit code 124. When the mode set none, the runner fills in `AICODEBOX_RUN_TIMEOUT_SECONDS` (default 7200); `None` reaches the adapter only when that is `0`. A streamed run is killed after this long with no output. |
 | `thinking` | `str` or `None` | Reasoning level, such as `off`, `low`, `high`. |
 | `tools_allowlist` | `list[str]` or `None` | Restrict the agent's own tools. |
 | `no_tools` | `bool` | Disable the agent's own tools. |

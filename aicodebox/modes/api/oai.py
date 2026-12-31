@@ -1335,50 +1335,76 @@ async def _stream_response(
         spec = RunSpec(**spec_kwargs)
         finish: str = "stop"
         native_sequence = 0
-        try:
-            yield _sse_chunk(
-                cid, created, req_model,
-                {"role": "assistant", "content": ""},
-            )
-            async for event in run_stream(spec):
-                if event.type == STREAM_EVENT_NATIVE and include_native_events:
-                    native_sequence += 1
-                    native_record = event.data or {}
-                    yield _sse_native_event({
-                        "sequence": native_sequence,
-                        "attempt": 0,
-                        "backend": get_adapter().name,
-                        "eventType": _native_event_type(native_record),
-                        "event": native_record.get(
-                            NATIVE_EVENT_KEY,
-                            native_record,
-                        ),
-                    })
-                    continue
-                if event.type == "delta" and event.text:
-                    yield _sse_chunk(
-                        cid, created, req_model, {"content": event.text},
-                    )
-                    continue
-                if event.type == "error":
-                    finish = "error"
-                    log.warning(
-                        "oai stream: adapter error: %s", event.text[:200],
-                    )
-                    yield _sse_chunk(
-                        cid, created, req_model,
-                        {"content": f"[error: {event.text}]"},
-                    )
-                    continue
-                if event.type == "stop" and event.data:
-                    finish = str(event.data.get("reason") or finish)
-                    continue
-            yield _sse_chunk(cid, created, req_model, {}, finish)
-            yield "data: [DONE]\n\n"
-        finally:
-            RUNS.release_workspace(workspace)
+        yield _sse_chunk(
+            cid, created, req_model,
+            {"role": "assistant", "content": ""},
+        )
+        async for event in run_stream(spec):
+            if event.type == STREAM_EVENT_NATIVE and include_native_events:
+                native_sequence += 1
+                native_record = event.data or {}
+                yield _sse_native_event({
+                    "sequence": native_sequence,
+                    "attempt": 0,
+                    "backend": get_adapter().name,
+                    "eventType": _native_event_type(native_record),
+                    "event": native_record.get(
+                        NATIVE_EVENT_KEY,
+                        native_record,
+                    ),
+                })
+                continue
+            if event.type == "delta" and event.text:
+                yield _sse_chunk(
+                    cid, created, req_model, {"content": event.text},
+                )
+                continue
+            if event.type == "error":
+                finish = "error"
+                log.warning(
+                    "oai stream: adapter error: %s", event.text[:200],
+                )
+                yield _sse_chunk(
+                    cid, created, req_model,
+                    {"content": f"[error: {event.text}]"},
+                )
+                continue
+            if event.type == "stop" and event.data:
+                finish = str(event.data.get("reason") or finish)
+                continue
+        yield _sse_chunk(cid, created, req_model, {}, finish)
+        yield "data: [DONE]\n\n"
 
-    return StreamingResponse(gen(), media_type="text/event-stream")
+    return _WorkspaceStreamingResponse(
+        gen(),
+        workspace=workspace,
+        media_type="text/event-stream",
+    )
+
+
+class _WorkspaceStreamingResponse(StreamingResponse):
+    """Stream that releases its workspace lock when the response ends.
+
+    The release sits here, not in the body generator, because a client that
+    disconnects before the body starts leaves the generator unstarted, and
+    an unstarted generator never runs its ``finally``.
+    """
+
+    def __init__(
+        self,
+        content: AsyncIterator[str],
+        *,
+        workspace: str,
+        media_type: str,
+    ) -> None:
+        super().__init__(content, media_type=media_type)
+        self._workspace = workspace
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            RUNS.release_workspace(self._workspace)
 
 
 # ── housekeeping ─────────────────────────────────────────────────────────────

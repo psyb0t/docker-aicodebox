@@ -55,7 +55,7 @@ The `x-aicodebox-*` headers set run options that have no OpenAI field. A malform
 | `x-aicodebox-json-schema` | JSON object | Schema for the answer, for clients that cannot set `response_format`. The body field wins when both are set. |
 | `x-aicodebox-resume` | session ID | Resume that session. |
 | `x-aicodebox-extra-args` | JSON array or comma-separated list | Extra command-line arguments. |
-| `x-aicodebox-timeout-seconds` | integer | Kill the agent after this many seconds. |
+| `x-aicodebox-timeout-seconds` | integer | Kill the agent after this many seconds. Without it, `AICODEBOX_RUN_TIMEOUT_SECONDS` applies. |
 | `x-aicodebox-tools-allowlist` | JSON array or comma-separated list | Restrict the agent's own tools. |
 | `x-aicodebox-no-tools` | `1`, `true` or `yes` | Disable the agent's own tools. Any other value enables them. |
 

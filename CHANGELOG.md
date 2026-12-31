@@ -4,6 +4,14 @@ All notable changes per release. Versions follow [semver](https://semver.org)
 pre-1.0 conventions: minor bumps may include breaking REST changes (called
 out explicitly), patch bumps are docs / build / fixes only.
 
+## v0.19.0, 2026-12-31
+
+- Fixes a workspace that stayed busy until a restart and answered every request with `409 workspace busy, retry later`. A streamed OpenAI request whose client disconnected before the response started kept the workspace lock. The lock is now released whenever the response ends.
+- Adds `AICODEBOX_RUN_TIMEOUT_SECONDS`, the timeout for runs whose caller sets none, in every mode. The default is 7200. **Behavior change:** such runs used to wait for the agent to exit. They now stop after two hours with exit code 124. Set `0` for no limit. API mode refuses to start when the value is not a non-negative whole number of seconds.
+- Adds `AICODEBOX_LOG_AGENT_OUTPUT=1`. It logs the agent's full text, stdout and stderr at WARNING for each schema attempt whose output did not parse as JSON. Attempts that parse are not logged, and the response does not change. It is off by default because the output can contain anything the agent read or wrote.
+- Explains the `parse_json_response: ... none parsed as JSON` log message on the troubleshooting page.
+- Keeps only project-specific rules in `.agents/rules/`.
+
 ## v0.18.4, 2026-11-10
 
 - Fixes a 500 from the OpenAI-compatible endpoint when a message has `content: null`, such as an assistant turn that only carried tool calls. Such messages now count as empty text.

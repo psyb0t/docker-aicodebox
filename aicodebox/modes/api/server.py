@@ -33,6 +33,7 @@ from aicodebox.modes.api.workspace import WorkspaceError, resolve as resolve_wor
 from aicodebox.shared.logging import configure_logging
 from aicodebox.shared.runner import (
     RunSpec,
+    default_run_timeout_seconds,
     run as run_agent,
     run_with_json_retry,
     validate_spec,
@@ -389,6 +390,11 @@ def main() -> int:
         port = int(port_raw)
     except ValueError:
         log.error("AICODEBOX_API_MODE_PORT must be a number, got %r", port_raw)
+        return 1
+    try:
+        default_run_timeout_seconds()
+    except ValueError as exc:
+        log.error("api: %s", exc)
         return 1
     if not available_models():
         log.error(

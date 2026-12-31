@@ -94,7 +94,7 @@ A job wants to notify Telegram, but the container has no bot token. The run itse
 
 ### `409 workspace ... is busy with another run`, `409 workspace busy, retry later`
 
-One run per workspace at a time. Wait for the first run, or send parallel requests to different workspaces.
+One run per workspace at a time. Wait for the first run, or send parallel requests to different workspaces. `GET /status` lists the busy workspaces and the runs holding them. A run holds its workspace until it ends or hits its timeout, which is `AICODEBOX_RUN_TIMEOUT_SECONDS` when the caller set none.
 
 ### `exitCode` 127 with `binary not found`
 
@@ -102,11 +102,11 @@ The command from `build_argv` does not exist in the image. Check the agent insta
 
 ### `exitCode` 124 with `timeout after <n>s`
 
-The run hit `timeoutSeconds` (or `x-aicodebox-timeout-seconds`) and was killed.
+The run hit `timeoutSeconds` (or `x-aicodebox-timeout-seconds`, or `AICODEBOX_RUN_TIMEOUT_SECONDS` when neither was set) and was killed.
 
-### `422 json_schema validation failed after <n> retries: ...`
+### `422 json_schema validation failed after <n> retries: ...`, `parse_json_response: <n> candidate(s) tried, none parsed as JSON`
 
-The agent never produced JSON that matched the schema. Simplify the schema, or say more about the expected shape in the prompt.
+The agent never produced JSON that matched the schema. Simplify the schema, or say more about the expected shape in the prompt. `Expecting value: line 1 column 1 (char 0)` means the answer was empty or had no JSON in it. Set `AICODEBOX_LOG_AGENT_OUTPUT=1` to log the agent's full answer, stdout and stderr for every attempt that does not parse.
 
 ### MCP answers 421 or 403
 

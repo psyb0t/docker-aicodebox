@@ -30,6 +30,59 @@ log = logging.getLogger("runner")
 
 JSON_RETRY_MAX = 3
 
+RUN_TIMEOUT_ENV = "AICODEBOX_RUN_TIMEOUT_SECONDS"
+DEFAULT_RUN_TIMEOUT_SECONDS = 7200
+LOG_AGENT_OUTPUT_ENV = "AICODEBOX_LOG_AGENT_OUTPUT"
+_FLAG_ON = "1"
+
+
+def default_run_timeout_seconds() -> int | None:
+    """Return the timeout for a run whose caller set none.
+
+    Reads ``AICODEBOX_RUN_TIMEOUT_SECONDS``: unset or empty gives
+    ``DEFAULT_RUN_TIMEOUT_SECONDS`` and ``0`` gives ``None`` (no limit).
+    Raises ValueError for anything that is not a whole number of seconds,
+    zero or more.
+    """
+    raw = os.environ.get(RUN_TIMEOUT_ENV, "").strip()
+    if not raw:
+        return DEFAULT_RUN_TIMEOUT_SECONDS
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise ValueError(
+            f"{RUN_TIMEOUT_ENV} must be a whole number of seconds, got {raw!r}",
+        ) from exc
+    if value < 0:
+        raise ValueError(f"{RUN_TIMEOUT_ENV} must be 0 or more, got {value}")
+    if value == 0:
+        return None
+    return value
+
+
+def _log_unparsed_output(
+    attempt: int,
+    result: RunResult,
+    parse_error: str,
+) -> None:
+    """Log the raw agent output of a schema attempt that did not parse.
+
+    Off unless ``AICODEBOX_LOG_AGENT_OUTPUT=1``, because the output can
+    hold anything the agent read or wrote.
+    """
+    if os.environ.get(LOG_AGENT_OUTPUT_ENV) != _FLAG_ON:
+        return
+    log.warning(
+        "schema retry: attempt %d output did not parse (%s) exit=%d "
+        "text=%r stdout=%r stderr=%r",
+        attempt,
+        parse_error,
+        result.exit_code,
+        result.text,
+        result.raw_stdout,
+        result.raw_stderr,
+    )
+
 
 @dataclass
 class RunSpec:
@@ -68,6 +121,9 @@ def spec_to_request(
     conversion stays in one place.
     """
     model = spec.model or os.environ.get("ANTHROPIC_MODEL") or None
+    timeout_seconds = spec.timeout_seconds
+    if timeout_seconds is None:
+        timeout_seconds = default_run_timeout_seconds()
     return RunRequest(
         prompt=spec.prompt,
         workspace=spec.workspace,
@@ -79,7 +135,7 @@ def spec_to_request(
         no_continue=spec.no_continue,
         resume=spec.resume,
         extra_args=list(spec.extra_args),
-        timeout_seconds=spec.timeout_seconds,
+        timeout_seconds=timeout_seconds,
         proc_hook=proc_hook,
         thinking=spec.thinking,
         tools_allowlist=spec.tools_allowlist,
@@ -269,6 +325,8 @@ def run_with_json_retry(
             parsed, parse_error = parse_json_response(
                 result.text or "", spec.json_schema,
             )
+    if parse_error:
+        _log_unparsed_output(0, result, parse_error)
 
     log.debug(
         "schema retry: initial attempt exit=%d parse_error=%s usage_keys=%s",
@@ -349,6 +407,8 @@ def run_with_json_retry(
                 parsed, parse_error = parse_json_response(
                     result.text or "", spec.json_schema,
                 )
+        if parse_error:
+            _log_unparsed_output(retries, result, parse_error)
         log.debug(
             "schema retry: attempt %d exit=%d parse_error=%s "
             "usage_keys=%s",

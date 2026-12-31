@@ -22,6 +22,8 @@ The naming follows one rule: `AICODEBOX_<MODE>_MODE` turns a mode on, `AICODEBOX
 | `AICODEBOX_GIT_EMAIL` | unset | The same for `user.email`. |
 | `AICODEBOX_AVAILABLE_MODELS` | adapter's `available_models` | Comma-separated model IDs for `/openai/v1/models` and the Telegram `/model` picker. API mode needs a non-empty list from here or the adapter. |
 | `AICODEBOX_AVAILABLE_EFFORTS` | adapter's `available_thinking_levels` | Comma-separated levels for the Telegram `/effort` picker. |
+| `AICODEBOX_RUN_TIMEOUT_SECONDS` | `7200` | Kills any agent run, in every mode, after this many seconds when the caller set no timeout. A streamed run is killed after this long with no output. `0` means no limit. A value that is not a whole number of seconds stops API mode at startup. |
+| `AICODEBOX_LOG_AGENT_OUTPUT` | unset | `1` logs the agent's full answer, stdout, stderr and exit code at WARNING for every JSON schema attempt that does not parse. That output can hold anything the agent read or wrote, so turn it on only while debugging. |
 | `DEBUG` | unset | `true`, `1` or `yes` gives JSON log lines at DEBUG level from the Python modes. Only `true` turns on the entrypoint's own debug lines. |
 
 Empty Git identity values leave the existing configuration alone. A value with a newline or carriage return stops the container at startup. Child images map their own Git identity variables to these names; an explicit `AICODEBOX_GIT_*` value wins.

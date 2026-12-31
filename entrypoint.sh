@@ -69,6 +69,10 @@ env (adapter):
   AICODEBOX_ADAPTER               pkg.module:Class for the active agent
   AICODEBOX_AGENT_BINARY          fallback binary for passthrough (default: pi)
 
+env (runs):
+  AICODEBOX_RUN_TIMEOUT_SECONDS=7200  kill runs that set no timeout (0 = never)
+  AICODEBOX_LOG_AGENT_OUTPUT=1        log full agent output on JSON parse failure
+
 env (container):
   AICODEBOX_WORKSPACE             host workspace path (mounted at same path)
   AICODEBOX_CONTAINER_NAME        used for container-scoped state files
@@ -217,6 +221,7 @@ ENV_EXPORTS="$ENV_EXPORTS; export PATH=$AICODE_PATH"
 for var in AICODEBOX_ADAPTER AICODEBOX_AGENT_BINARY AICODEBOX_WORKSPACE \
     AICODEBOX_CONTAINER_NAME \
     AICODEBOX_AVAILABLE_MODELS AICODEBOX_AVAILABLE_EFFORTS \
+    AICODEBOX_RUN_TIMEOUT_SECONDS AICODEBOX_LOG_AGENT_OUTPUT \
     AICODEBOX_API_MODE AICODEBOX_API_MODE_PORT AICODEBOX_API_MODE_TOKEN \
     AICODEBOX_TELEGRAM_MODE AICODEBOX_TELEGRAM_MODE_TOKEN \
     AICODEBOX_TELEGRAM_MODE_CONFIG AICODEBOX_TELEGRAM_MODE_OVERRIDES \

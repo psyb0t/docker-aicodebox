@@ -57,7 +57,7 @@ The body is JSON. Field names are camelCase; the snake_case names (`system_promp
 | `resume` | string | | Resume a specific session ID. |
 | `async` | boolean | `false` | Return at once and run in the background. |
 | `fireAndForget` | boolean | `false` | Same as `async`. The response echoes the flag. |
-| `timeoutSeconds` | integer | none | Kill the agent after this many seconds. |
+| `timeoutSeconds` | integer | `AICODEBOX_RUN_TIMEOUT_SECONDS` (7200) | Kill the agent after this many seconds. |
 | `thinking` | string | | Reasoning level. |
 | `toolsAllowlist` | array of strings | | Restrict the agent's own tools. |
 | `noTools` | boolean | `false` | Disable the agent's own tools. |

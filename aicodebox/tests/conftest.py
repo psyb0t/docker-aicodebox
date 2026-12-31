@@ -42,6 +42,8 @@ def _clean_env(monkeypatch):
         "AICODEBOX_TELEGRAM_MODE_CONFIG",
         "AICODEBOX_CRON_MODE_HISTORY_DIR",
         "AICODEBOX_WORKSPACE",
+        "AICODEBOX_RUN_TIMEOUT_SECONDS",
+        "AICODEBOX_LOG_AGENT_OUTPUT",
         "TELEGRAM_CHAT_ID",
     ):
         monkeypatch.delenv(var, raising=False)
